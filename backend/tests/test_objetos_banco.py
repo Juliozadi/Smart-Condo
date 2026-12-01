@@ -21,11 +21,14 @@ ROTAS = ["/situacao-unidades", "/balancete", "/log-cobrancas", "/rateio?total=10
 
 
 def _cobranca(cliente, tok, unidade_id, dias=10, valor="300.00"):
-    hoje = hoje_local()
+    vencimento = hoje_local() + timedelta(days=dias)
+    # A competência não pode passar do vencimento: nos primeiros dias do
+    # mês, uma cobrança vencida há 5 dias é do mês anterior.
+    competencia = min(hoje_local(), vencimento).replace(day=1)
     r = cliente.post("/api/v1/financeiro/cobrancas", headers=cab(tok), json={
-        "unidade_id": unidade_id, "competencia": hoje.replace(day=1).isoformat(),
+        "unidade_id": unidade_id, "competencia": competencia.isoformat(),
         "descricao": "Taxa de condomínio", "valor": valor,
-        "vencimento": (hoje + timedelta(days=dias)).isoformat()})
+        "vencimento": vencimento.isoformat()})
     assert r.status_code == 201, r.text
     return r.json()
 
